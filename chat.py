@@ -48,36 +48,39 @@ brief = ("Budget gaming headset. Goal: launch awareness. Audience: students; gam
          "Avoid: violent or adult content. Budget Rs 1000000.")
 print(llm("Turn the brief into JSON with keys goals, topics, limits, avoid.", brief, True))
 
-budget, excluded = 1000000, set()
 dropped = {d["name"]: d["reason"] for d in json.load(open("disagreements.json", encoding="utf-8")) if d["decision"] == "drop"}
-excluded |= set(dropped)
-current = plan(budget, excluded)
-while True:
-    for c in current["chosen"]:
-        print(f'{c["name"]}: {c["posts"]} post(s), Rs {c["amount"]}, views per post {c["expected"]} ({c["low"]} to {c["high"]})')
-    print("Spent:", current["spent"], "| LLM cost so far (USD):", round(cost, 5))
-    msg = input("\nManager> ").strip()
-    if msg in ("", "exit"):
-        break
+
+def respond(msg, budget=1000000, excluded=()):
+    excluded = set(excluded) | set(dropped)
+    shown = ", ".join(c["name"] for c in plan(budget, excluded)["chosen"])
     change = json.loads(llm('You are a parser and never answer questions. Output only JSON {"budget": integer or null, "exclude": [creator names to drop]}. '
                             'If the message is only a question, output {"budget": null, "exclude": []}.',
-                            f'Parse this message into JSON: "{msg}"', True))
+                            f'Parse this message into JSON: "{msg}"\nCreators: {shown}', True))
     budget = change.get("budget") or budget
     excluded |= set(change.get("exclude") or [])
     current = plan(budget, excluded)
     names = [c["name"] for c in current["chosen"]]
+    squash = lambda s: s.lower().replace(" ", "")
     current["asked_about"] = [
-        {"name": c["name"], "status": "chosen" if c["name"] in names else "not chosen",
-         "why": "it is in the plan" if c["name"] in names
+        {"name": c["name"], "why": "it is in the plan" if c["name"] in names
                 else dropped[c["name"]] if c["name"] in dropped
                 else "you asked to drop it" if c["name"] in excluded
                 else "one post costs more than 35% of this budget" if c["price"] > .35 * budget
                 else "lower risk-adjusted views per rupee than the creators chosen"}
-        for c in cands if c["name"].lower() in msg.lower()]
+        for c in cands if squash(c["name"]) in squash(msg)]
     facts = json.dumps({"note": "Any requested change is already applied. If asked_about is not empty, answer about those creators first.", **current}, ensure_ascii=False)
     reply = llm("You talk to a non-technical brand manager. Reply in at most 5 short plain sentences, no tables or lists. "
-                "Say what the plan is now and, if asked why someone was left out, use their 'why' field. "
                 "Use only FACTS, copy numbers exactly, never calculate or invent any.", f"FACTS: {facts}\nQUESTION: {msg}")
     known = set(re.findall(r"\d+(?:\.\d+)?", facts + msg.replace(",", "")))
-    unknown = [n for n in re.findall(r"\d+(?:\.\d+)?", reply.replace(",", "")) if n not in known and float(n) > 10]
-    print("\n" + (reply if not unknown else f"(Reply withheld: unverified numbers {unknown})"))
+    if any(n not in known and float(n) > 10 for n in re.findall(r"\d+(?:\.\d+)?", reply.replace(",", ""))):
+        reply = "I could not verify the numbers in my answer, so please check the plan table."
+    return {"reply": reply, "budget": budget, "excluded": sorted(excluded), "plan": current, "cost_usd": round(cost, 5)}
+
+if __name__ == "__main__":
+    budget, excluded = 1000000, []
+    while (msg := input("\nManager> ").strip()) not in ("", "exit"):
+        out = respond(msg, budget, excluded)
+        budget, excluded = out["budget"], out["excluded"]
+        print(out["reply"])
+        for c in out["plan"]["chosen"]:
+            print(c["name"], c["posts"], c["amount"], c["expected"])
