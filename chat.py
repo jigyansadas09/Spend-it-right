@@ -4,8 +4,9 @@ from urllib.request import Request, urlopen
 from find_channels import api_get  # importing this also applies the IPv4 fix
 
 KEY = next(l.split("=", 1)[1].strip().strip("\"'") for l in open(".env", encoding="utf-8") if l.startswith("GROQ_API_KEY="))
-MODEL, IN_PRICE, OUT_PRICE = "openai/gpt-oss-120b", 0.15, 0.60  # USD per million tokens, verify on Groq's page
+MODEL, IN_PRICE, OUT_PRICE = "openai/gpt-oss-120b", 0.15, 0.60  # USD per million tokens
 cands = json.load(open("candidates.json", encoding="utf-8"))
+dropped = {d["name"]: d["reason"] for d in json.load(open("disagreements.json", encoding="utf-8")) if d["decision"] == "drop"}
 cost = 0
 
 def llm(system, user, as_json=False):
@@ -18,7 +19,7 @@ def llm(system, user, as_json=False):
     try:
         data = json.load(urlopen(req, timeout=60))
     except HTTPError as e:
-        raise SystemExit(e.read().decode())
+        raise RuntimeError(e.read().decode())
     u = data["usage"]
     cost += (u["prompt_tokens"] * IN_PRICE + u["completion_tokens"] * OUT_PRICE) / 1e6
     return data["choices"][0]["message"]["content"]
@@ -38,29 +39,23 @@ def plan(budget, excluded):
     keys = ("name", "price", "low", "expected", "high", "trend_share", "audit_risk")
     chosen = [{**{k: by_id[i][k] for k in keys}, "posts": n, "amount": n * by_id[i]["price"]} for i, n in bought.items()]
     rest = sorted((c for c in pool if c["id"] not in bought), key=lambda c: -c["value"])[:5]
-    for c in rest:
-        c["why"] = ("one post costs more than 35% of this budget" if c["price"] > .35 * budget
-                    else "lower risk-adjusted views per rupee than the creators chosen")
-    keys = keys + ("why",)
-    return {"budget": budget, "spent": spent, "chosen": chosen, "strongest_rejected": [{k: c[k] for k in keys} for c in rest]}
-
-brief = ("Budget gaming headset. Goal: launch awareness. Audience: students; gaming, technology reviews. "
-         "Avoid: violent or adult content. Budget Rs 1000000.")
-print(llm("Turn the brief into JSON with keys goals, topics, limits, avoid.", brief, True))
-
-dropped = {d["name"]: d["reason"] for d in json.load(open("disagreements.json", encoding="utf-8")) if d["decision"] == "drop"}
+    rejected = [{**{k: c[k] for k in keys},
+                 "why": "one post costs more than 35% of this budget" if c["price"] > .35 * budget
+                 else "lower risk-adjusted views per rupee than the creators chosen"} for c in rest]
+    return {"budget": budget, "spent": spent, "chosen": chosen, "strongest_rejected": rejected}
 
 def respond(msg, budget=1000000, excluded=()):
     excluded = set(excluded) | set(dropped)
+    squash = lambda s: s.lower().replace(" ", "")
     shown = ", ".join(c["name"] for c in plan(budget, excluded)["chosen"])
     change = json.loads(llm('You are a parser and never answer questions. Output only JSON {"budget": integer or null, "exclude": [creator names to drop]}. '
                             'If the message is only a question, output {"budget": null, "exclude": []}.',
                             f'Parse this message into JSON: "{msg}"\nCreators: {shown}', True))
-    budget = change.get("budget") or budget
-    excluded |= set(change.get("exclude") or [])
+    if any(ch.isdigit() for ch in msg):
+        budget = change.get("budget") or budget
+    excluded |= {n for n in change.get("exclude") or [] if squash(n) in squash(msg)}
     current = plan(budget, excluded)
     names = [c["name"] for c in current["chosen"]]
-    squash = lambda s: s.lower().replace(" ", "")
     current["asked_about"] = [
         {"name": c["name"], "why": "it is in the plan" if c["name"] in names
                 else dropped[c["name"]] if c["name"] in dropped
@@ -68,8 +63,11 @@ def respond(msg, budget=1000000, excluded=()):
                 else "one post costs more than 35% of this budget" if c["price"] > .35 * budget
                 else "lower risk-adjusted views per rupee than the creators chosen"}
         for c in cands if squash(c["name"]) in squash(msg)]
+    if budget == 1000000 and excluded == set(dropped):
+        current["what_would_change"] = json.load(open("flips.json", encoding="utf-8"))
     facts = json.dumps({"note": "Any requested change is already applied. If asked_about is not empty, answer about those creators first.", **current}, ensure_ascii=False)
     reply = llm("You talk to a non-technical brand manager. Reply in at most 5 short plain sentences, no tables or lists. "
+                "If asked what would change the plan, answer from what_would_change. "
                 "Use only FACTS, copy numbers exactly, never calculate or invent any.", f"FACTS: {facts}\nQUESTION: {msg}")
     known = set(re.findall(r"\d+(?:\.\d+)?", facts + msg.replace(",", "")))
     if any(n not in known and float(n) > 10 for n in re.findall(r"\d+(?:\.\d+)?", reply.replace(",", ""))):
@@ -77,6 +75,9 @@ def respond(msg, budget=1000000, excluded=()):
     return {"reply": reply, "budget": budget, "excluded": sorted(excluded), "plan": current, "cost_usd": round(cost, 5)}
 
 if __name__ == "__main__":
+    brief = ("Budget gaming headset. Goal: launch awareness. Audience: students; gaming, technology reviews. "
+             "Avoid: violent or adult content. Budget Rs 1000000.")
+    print(llm("Turn the brief into JSON with keys goals, topics, limits, avoid.", brief, True))
     budget, excluded = 1000000, []
     while (msg := input("\nManager> ").strip()) not in ("", "exit"):
         out = respond(msg, budget, excluded)
