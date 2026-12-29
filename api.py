@@ -18,3 +18,9 @@ def get_plan(budget: int = 1000000):
 @app.post("/chat")
 def chat(body: Chat):
     return respond(body.message, body.budget, body.excluded)
+import json
+
+@app.get("/extras")
+def extras():
+    return {"disagreements": json.load(open("disagreements.json", encoding="utf-8")),
+            "what_would_change": json.load(open("flips.json", encoding="utf-8"))}

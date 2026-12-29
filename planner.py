@@ -43,6 +43,9 @@ for c, h in full.items():
             if f:
                 X.append(f[1])
                 y.append(math.log((p[1] + 1) / (f[0] + 1)))
+mean_model = lgb.train({"objective": "tweedie", "tweedie_variance_power": 1.3, "learning_rate": 0.03,
+                        "num_leaves": 15, "min_data_in_leaf": 300, "seed": 42, "verbosity": -1},
+                       lgb.Dataset(np.array(X), np.minimum(np.exp(np.array(y)), 20)), num_boost_round=400)
 intel = {q: lgb.train({"objective": "quantile", "alpha": q, "learning_rate": 0.03, "num_leaves": 31,
                        "min_data_in_leaf": 100, "seed": 42, "verbosity": -1},
                       lgb.Dataset(np.array(X), np.array(y)), num_boost_round=500) for q in (0.1, 0.5, 0.9)}
@@ -97,7 +100,8 @@ def candidates(d, use_intel=True, use_trend=True, use_audit=True):
         recent = [p for p in h if D - 28 <= p[0] < D]
         share = sum(bool(p[2] & hot) for p in recent) / len(recent)
         risk = float(audit.predict(np.array([auditor.feats([p for p in h if p[0] <= D - 7])]))[0]) if use_audit else 0
-        value = (exp - 0.25 * max(0, exp - low)) * (1 + 0.2 * share) * (1-risk)
+        mean = usual * float(mean_model.predict(np.array([x]))[0]) if use_intel else exp
+        value = (0.75 * mean + 0.25 * low) * (1 + 0.2 * share) * (1 - risk)
         out.append({"id": c, "name": info[c]["title"], "price": price(c), "low": round(low), "expected": round(exp),
                     "high": round(high), "trend_share": round(share, 2), "audit_risk": round(risk, 2), "value": value})
     return out
