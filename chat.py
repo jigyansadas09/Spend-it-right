@@ -63,7 +63,7 @@ def respond(msg, budget=1000000, excluded=()):
                 else "one post costs more than 35% of this budget" if c["price"] > .35 * budget
                 else "lower risk-adjusted views per rupee than the creators chosen"}
         for c in cands if squash(c["name"]) in squash(msg)]
-    if budget == 1000000 and excluded == set(dropped):
+    if budget == 1000000 and excluded == set(dropped) and len(cands) == len(json.load(open("candidates.json", encoding="utf-8"))):
         current["what_would_change"] = json.load(open("flips.json", encoding="utf-8"))
     facts = json.dumps({"note": "Any requested change is already applied. If asked_about is not empty, answer about those creators first.", **current}, ensure_ascii=False)
     reply = llm("You talk to a non-technical brand manager. Reply in at most 5 short plain sentences, no tables or lists. "

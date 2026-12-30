@@ -24,3 +24,22 @@ import json
 def extras():
     return {"disagreements": json.load(open("disagreements.json", encoding="utf-8")),
             "what_would_change": json.load(open("flips.json", encoding="utf-8"))}
+import chat as engine
+ALL = list(engine.cands)
+
+class Brief(BaseModel):
+    text: str
+
+@app.post("/brief")
+def brief(body: Brief):
+    info = json.loads(engine.llm(
+        'Read a campaign brief. Return JSON {"budget": integer or null, "topics": [20 lowercase single English words likely '
+        'in matching video titles], "avoid": [lowercase single words that clearly signal content to avoid]}.', body.text, True))
+    topics, avoid = set(info["topics"]), set(info["avoid"])
+    pool = [c for c in ALL if topics & set(c["words"]) and not avoid & set(c["words"])]
+    if len(pool) < 4:
+        return {"error": "Fewer than four creators in our data fit this brief.", "understood": info}
+    engine.cands[:] = pool
+    budget = info.get("budget") or 1000000
+    return {"understood": info, "creators_considered": len(pool), "budget": budget,
+            "plan": engine.plan(budget, set(engine.dropped))}
