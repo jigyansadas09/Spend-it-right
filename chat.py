@@ -59,7 +59,7 @@ def respond(msg, budget=1000000, excluded=()):
     current["asked_about"] = [
         {"name": c["name"], "why": "it is in the plan" if c["name"] in names
                 else dropped[c["name"]] if c["name"] in dropped
-                else "you asked to drop it" if c["name"] in excluded
+                else "it was dropped or does not fit your brief" if c["name"] in excluded
                 else "one post costs more than 35% of this budget" if c["price"] > .35 * budget
                 else "lower risk-adjusted views per rupee than the creators chosen"}
         for c in cands if squash(c["name"]) in squash(msg)]

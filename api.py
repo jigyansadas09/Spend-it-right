@@ -36,10 +36,10 @@ def brief(body: Brief):
         'Read a campaign brief. Return JSON {"budget": integer or null, "topics": [20 lowercase single English words likely '
         'in matching video titles], "avoid": [lowercase single words that clearly signal content to avoid]}.', body.text, True))
     topics, avoid = set(info["topics"]), set(info["avoid"])
-    pool = [c for c in ALL if topics & set(c["words"]) and not avoid & set(c["words"])]
-    if len(pool) < 4:
+    fit = {c["name"] for c in ALL if topics & set(c["words"]) and not avoid & set(c["words"])}
+    if len(fit) < 4:
         return {"error": "Fewer than four creators in our data fit this brief.", "understood": info}
-    engine.cands[:] = pool
+    excluded = sorted(({c["name"] for c in ALL} - fit) | set(engine.dropped))
     budget = info.get("budget") or 1000000
-    return {"understood": info, "creators_considered": len(pool), "budget": budget,
-            "plan": engine.plan(budget, set(engine.dropped))}
+    return {"understood": info, "creators_considered": len(fit), "budget": budget, "excluded": excluded,
+            "plan": engine.plan(budget, set(excluded))}

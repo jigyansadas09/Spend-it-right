@@ -1,4 +1,4 @@
-import json, math, random, re, time
+import json, math, random, re, time,os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import numpy as np
@@ -9,7 +9,7 @@ from model import features, history, times
 from bisect import bisect_right
 from datetime import timedelta
 
-SPLIT = "tune"  # change to "test" only after freezing the code
+SPLIT = os.environ.get("SPLIT", "tune")
 MODEL = "openai/gpt-oss-20b"
 KEY = next(l.split("=", 1)[1].strip().strip("\"'") for l in open(".env", encoding="utf-8") if l.startswith("GROQ_API_KEY="))
 SYSTEM = 'Predict the views a new YouTube video will get. Return only JSON {"views": integer}.'

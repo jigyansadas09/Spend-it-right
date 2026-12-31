@@ -1,4 +1,4 @@
-import math
+import math,os
 from datetime import timedelta
 from statistics import median
 import numpy as np
@@ -7,7 +7,7 @@ from model import features, history, times, build_rows
 
 SHRINK = 0.5  # for unseen creators, chosen on held-out training creators
 booster = lgb.Booster(model_file="intel_q50.txt")
-rows = [r for r in build_rows() if r["split"] == "tune" and r["unseen"]]
+rows = [r for r in build_rows() if r["split"] == os.environ.get("SPLIT", "tune") and r["unseen"]]
 y = np.array([r["target"] for r in rows])
 full = SHRINK * booster.predict(np.array([features(r) for r in rows]))
 

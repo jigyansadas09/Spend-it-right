@@ -1,4 +1,4 @@
-import csv, json, math, random
+import csv, json, math, random,os
 from datetime import date, datetime, timedelta, timezone
 from statistics import median, pstdev
 import numpy as np
@@ -62,7 +62,7 @@ for seed in range(300):
 audit = lgb.train({"objective": "binary", "learning_rate": 0.02, "num_leaves": 15,
                    "min_data_in_leaf": 100, "seed": 42, "verbosity": -1},
                   lgb.Dataset(np.array(AX), np.array(ay)), num_boost_round=400)
-
+start = date.fromisoformat(splits[os.environ.get("SPLIT", "tune") + "_start"])
 def eligible(d):
     D, out = num(d), []
     for c, h in full.items():

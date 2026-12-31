@@ -1,4 +1,4 @@
-import csv, json, math, re
+import csv, json, math, re,os
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -50,7 +50,7 @@ def growth(t, d):
 
 model_hits, last_hits = [], []
 for k in range(5):
-    day = tune_start + week(k)
+    day = date.fromisoformat(splits[os.environ.get("SPLIT", "tune") + "_start"]) + week(k)
     X, y = [], []
     d = date(2026, 2, 1)
     while d + week(4) <= day:
