@@ -34,7 +34,9 @@ class Brief(BaseModel):
 def brief(body: Brief):
     info = json.loads(engine.llm(
         'Read a campaign brief. Return JSON {"budget": integer or null, "topics": [20 lowercase single English words likely '
-        'in matching video titles], "avoid": [lowercase single words that clearly signal content to avoid]}.', body.text, True))
+        'in matching video titles], "avoid": [lowercase single words that clearly signal content to avoid]}.Also return "in_scope": true only if gaming or tech-review YouTube channels are a sensible place to advertise this product, else false.', body.text, True))
+    if not info.get("in_scope"):
+        return {"error": "Our data covers only gaming and tech-review creators, so we can't plan this brief reliably.", "understood": info}
     topics, avoid = set(info["topics"]), set(info["avoid"])
     fit = {c["name"] for c in ALL if topics & set(c["words"]) and not avoid & set(c["words"])}
     if len(fit) < 4:
