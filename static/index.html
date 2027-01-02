@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spend It Right</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+80s+Fade&family=Zen+Dots&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1 id="title"><span>Spend It Right</span></h1>
+
+  <main>
+    <h2>Campaign brief</h2>
+    <textarea id="brief" rows="4" style="width:100%">Budget gaming headset. Goal: launch awareness. Audience: students; gaming and tech reviews. Avoid violent or adult content. Budget Rs 1000000.</textarea>
+    <button id="brief-button">Create plan</button>
+    <p id="understood"></p>
+
+    <h2>Recommended plan</h2>
+    <div class="summary">
+      <div class="spend">
+        <div>
+          <small>Total Spent</small>
+          <div id="spent">–</div>
+          <small id="status">Loading the plan...</small>
+        </div>
+        <div class="usage">
+          <small>Budget Utilization</small>
+          <div class="track"><div id="bar"></div></div>
+        </div>
+        <div id="percent"></div>
+      </div>
+
+      <div class="key">
+        <small>
+          Audit risk colours:<br>
+          <span class="risk low">below 20%</span>
+          <span class="risk medium">20–50%</span>
+          <span class="risk high">above 50%</span><br>
+          These are our own display bands, not proven probabilities. 20% is roughly
+          the share of altered creators in training.
+        </small>
+      </div>
+    </div>
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Creator</th><th>Posts</th><th>Amount</th>
+            <th>Expected views per post</th><th>Range (low to high)</th>
+            <th>Audit risk</th><th>Trend share</th>
+          </tr>
+        </thead>
+        <tbody id="plan-rows"></tbody>
+      </table>
+    </div>
+    <h2>Rejected creators</h2>
+    <ul id="rejected"></ul>
+
+    <h2>Ask or change the plan</h2>
+    <input id="message" style="width:70%" placeholder="e.g. Cut the budget to 6,00,000">
+    <button id="send">Send</button>
+    <p id="reply"></p>
+
+    <h2>Agent disagreements</h2>
+    <ul id="disagreements"></ul>
+
+    <div id="change-box" hidden>
+      <h2>What would change the plan</h2>
+      <ul id="changes"></ul>
+    </div>
+
+    <h2>Approval</h2>
+    <p class="note"><b>Note:</b> past posts suggest what may work; they do not prove what will.</p>
+    <button id="approve" disabled>Approve plan</button>
+    <p id="approval">Not approved. Nothing is spent without a person approving.</p>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

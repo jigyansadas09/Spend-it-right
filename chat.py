@@ -1,9 +1,9 @@
-import json, re
+import json,os, re
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from find_channels import api_get  # importing this also applies the IPv4 fix
 
-KEY = next(l.split("=", 1)[1].strip().strip("\"'") for l in open(".env", encoding="utf-8") if l.startswith("GROQ_API_KEY="))
+KEY = os.environ.get("GROQ_API_KEY") or next(l.split("=", 1)[1].strip().strip("\"'") for l in open(".env", encoding="utf-8") if l.startswith("GROQ_API_KEY="))
 MODEL, IN_PRICE, OUT_PRICE = "openai/gpt-oss-120b", 0.15, 0.60  # USD per million tokens
 cands = json.load(open("candidates.json", encoding="utf-8"))
 dropped = {d["name"]: d["reason"] for d in json.load(open("disagreements.json", encoding="utf-8")) if d["decision"] == "drop"}

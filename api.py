@@ -45,3 +45,5 @@ def brief(body: Brief):
     budget = info.get("budget") or 1000000
     return {"understood": info, "creators_considered": len(fit), "budget": budget, "excluded": excluded,
             "plan": engine.plan(budget, set(excluded))}
+from fastapi.staticfiles import StaticFiles
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
